@@ -818,6 +818,45 @@ export default function App() {
 
   // In frontend/src/App.js
 
+  const handleSubmitQuiz = async (answers) => {
+    if (!quizId) {
+      setError("Quiz ID is missing. Cannot submit answers.");
+      return;
+    }
+    setIsLoading(true);
+    setError(null);
+    try {
+      const response = await fetch(`http://127.0.0.1:5001/evaluate-quiz`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          quiz_id: quizId,
+          answers: answers,
+        }),
+      });
+
+      if (!response.ok) {
+        const errorData = await response.json();
+        throw new Error(errorData.error || `HTTP error! status: ${response.status}`);
+      }
+
+      const data = await response.json();
+      
+      // The backend returns the evaluated results and analysis
+      setQuizResults(data.results);
+      setAnalysis(data.analysis);
+      
+      // Switch the view to the results page
+      setViewMode('results');
+
+    } catch (err) {
+      console.error('Error submitting quiz:', err);
+      setError(`Failed to submit quiz: ${err.message}`);
+    } finally {
+      setIsLoading(false);
+    }
+  };
+
   const handleChatSubmit = async (message) => {
       if (!message.trim() || !quizData || isLoading) return;
       const currentQuestionIndex = chatMessages.filter(msg => msg.role === 'user').length;
